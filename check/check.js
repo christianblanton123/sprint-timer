@@ -25,15 +25,14 @@ function note(line) {
 }
 
 async function attempt(name, work) {
+  at("now").textContent = `Testing: ${name}`;
   try {
     note(`${name}: ${await work()}`);
+    return true;
   } catch (problem) {
     note(`${name}: failed, ${problem.message}`);
+    return false;
   }
-}
-
-function screenNow() {
-  return `full screen ${document.fullscreenElement ? "yes" : "no"}, ${screen.orientation.type}, ${innerWidth} by ${innerHeight}`;
 }
 
 async function median(work) {
@@ -48,12 +47,6 @@ async function median(work) {
 }
 
 const words = (milliseconds) => `${milliseconds.toFixed(0)} ms, ${Math.round(1000 / milliseconds)} a second`;
-
-async function goSideways() {
-  await document.documentElement.requestFullscreen({ navigationUI: "hide" });
-  await screen.orientation.lock("landscape-primary");
-  return screenNow();
-}
 
 async function openCamera() {
   video.srcObject = await navigator.mediaDevices.getUserMedia({ video: CAMERA });
@@ -135,19 +128,17 @@ async function run() {
   at("run").hidden = true;
   results.length = 0;
   note(navigator.userAgent.replace(/^.*?\(/, "("));
-  note(`Before: ${screenNow()}`);
-  await attempt("Sideways", goSideways);
-  await attempt("Camera", openCamera);
-  note(`After the camera: ${screenNow()}`);
-  await attempt("Camera alone", () => countPictures(() => {}));
-  await attempt("Camera with motion check", () => countPictures(lookForMotion()));
-  await attempt("Camera and RTMPose small together", runTogether);
-  video.srcObject?.getTracks().forEach((track) => track.stop());
   await attempt("WebGPU", describeGraphics);
   for (const [name, model, type, shape] of TRACKERS) await attempt(`${name}, WebGPU`, () => timeOnnx(model, type, shape, "webgpu"));
   await attempt("MoveNet Lightning, TensorFlow WebGL", timeTensorflow);
   await attempt("RTMPose small, processor only", () => timeOnnx(TRACKERS[0][1], "float32", TRACKERS[0][3], "wasm"));
-  note("Done");
+  if (await attempt("Camera", openCamera)) {
+    await attempt("Camera alone", () => countPictures(() => {}));
+    await attempt("Camera with motion check", () => countPictures(lookForMotion()));
+    await attempt("Camera and RTMPose small together", runTogether);
+    video.srcObject.getTracks().forEach((track) => track.stop());
+  }
+  at("now").textContent = "Finished. Copy the results and paste them in the chat.";
   at("copy").hidden = false;
 }
 
