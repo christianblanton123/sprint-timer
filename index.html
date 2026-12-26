@@ -5,27 +5,30 @@
 <title>Sprint timer</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="style.css">
+<script defer src="vendor/tensorflow/tf.min.js"></script>
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<main id="phone">
+<section id="welcome">
+  <h1>Sprint timer</h1>
+  <p id="help">Go past two lines and hear your time. It needs the camera, and the pictures stay on this phone.</p>
+  <button id="start">Start the camera</button>
+</section>
+<main id="phone" hidden>
   <div id="picture">
     <video id="video" muted playsinline></video>
-    <div class="line" data-line="0"><span></span></div>
-    <div class="line" data-line="1"><span></span></div>
+    <div class="line" data-line="0"><b></b><span></span></div>
+    <div class="line" data-line="1"><b></b><span></span></div>
   </div>
   <aside>
-    <p id="status" role="status">Ready. Nobody at the lines</p>
+    <p id="status" role="status">Ready. Drag the lines, then go past both</p>
     <output id="time"></output>
-    <div id="crossings"><canvas width="240" height="300"></canvas><canvas width="240" height="300"></canvas></div>
+    <div id="crossings"><canvas width="360" height="450"></canvas><canvas width="360" height="450"></canvas></div>
     <canvas id="closeup" width="480" height="480" hidden></canvas>
     <ol id="times" reversed></ol>
+    <button id="turn">Full screen, sideways</button>
     <p id="speed"></p>
   </aside>
-  <div id="welcome">
-    <p id="help">Stand the phone sideways and level. Drag the two lines where you want them, then go past both.</p>
-    <button id="start">Start</button>
-  </div>
 </main>
 </body>
 </html>

@@ -1,23 +1,13 @@
-import * as ort from "../vendor/onnxruntime/ort.webgpu.min.mjs";
 import { createMotion } from "../motion.js";
 
-const CAMERA = { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } };
-const MOVENET = "https://tfhub.dev/google/tfjs-model/movenet/singlepose/lightning/4";
+const CAMERA = { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } };
+const RATES = [30, 60];
 const RUNS = 15;
 const COUNT_SECONDS = 3;
-const TRACKERS = [
-  ["RTMPose small", "../vendor/rtmpose/rtmpose-s.onnx", "float32", [1, 3, 256, 192]],
-  ["RTMPose tiny", "../vendor/rtmpose/rtmpose-t.onnx", "float32", [1, 3, 256, 192]],
-  ["MoveNet Lightning", "../vendor/movenet/lightning.onnx", "int32", [1, 192, 192, 3]],
-];
 
 const at = (id) => document.getElementById(id);
 const video = at("video");
 const results = [];
-
-ort.env.wasm.wasmPaths = new URL("../vendor/onnxruntime/", import.meta.url).href;
-ort.env.wasm.numThreads = 1;
-ort.env.logLevel = "error";
 
 function note(line) {
   results.push(line);
@@ -48,8 +38,8 @@ async function median(work) {
 
 const words = (milliseconds) => `${milliseconds.toFixed(0)} ms, ${Math.round(1000 / milliseconds)} a second`;
 
-async function openCamera() {
-  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: CAMERA });
+async function openCamera(rate) {
+  video.srcObject = await navigator.mediaDevices.getUserMedia({ video: { ...CAMERA, frameRate: { ideal: rate } } });
   await video.play();
   const { width, height, frameRate } = video.srcObject.getVideoTracks()[0].getSettings();
   return `${width} by ${height} at ${Math.round(frameRate)}`;
@@ -78,44 +68,9 @@ function lookForMotion() {
   };
 }
 
-async function describeGraphics() {
-  const adapter = await navigator.gpu?.requestAdapter();
-  return adapter ? `${adapter.info.vendor} ${adapter.info.architecture}` : "not available";
-}
-
-async function prepare(model, type, shape, provider) {
-  const session = await ort.InferenceSession.create(new URL(model, import.meta.url).href, { executionProviders: [provider] });
-  const size = shape.reduce((product, side) => product * side);
-  const values = type === "int32" ? new Int32Array(size) : new Float32Array(size);
-  return { session, read: () => session.run({ [session.inputNames[0]]: new ort.Tensor(type, values, shape) }) };
-}
-
-async function timeOnnx(model, type, shape, provider) {
-  const { session, read } = await prepare(model, type, shape, provider);
-  const spent = await median(read);
-  await session.release();
-  return words(spent);
-}
-
-async function runTogether() {
-  const [, model, type, shape] = TRACKERS[0];
-  const { session, read } = await prepare(model, type, shape, "webgpu");
-  await read();
-  let counting = true;
-  let reads = 0;
-  const camera = countPictures(lookForMotion()).finally(() => (counting = false));
-  while (counting) {
-    await read();
-    reads += 1;
-  }
-  const pictures = await camera;
-  await session.release();
-  return `camera ${pictures}, tracker ${Math.round(reads / COUNT_SECONDS)} a second`;
-}
-
 async function timeTensorflow() {
   await tf.setBackend("webgl");
-  const model = await tf.loadGraphModel(MOVENET, { fromTFHub: true });
+  const model = await tf.loadGraphModel("../vendor/movenet/model.json");
   const spent = await median(async () => {
     const answer = tf.tidy(() => model.execute(tf.zeros([1, 192, 192, 3], "int32")));
     await answer.data();
@@ -128,14 +83,11 @@ async function run() {
   at("run").hidden = true;
   results.length = 0;
   note(navigator.userAgent.replace(/^.*?\(/, "("));
-  await attempt("WebGPU", describeGraphics);
-  for (const [name, model, type, shape] of TRACKERS) await attempt(`${name}, WebGPU`, () => timeOnnx(model, type, shape, "webgpu"));
-  await attempt("MoveNet Lightning, TensorFlow WebGL", timeTensorflow);
-  await attempt("RTMPose small, processor only", () => timeOnnx(TRACKERS[0][1], "float32", TRACKERS[0][3], "wasm"));
-  if (await attempt("Camera", openCamera)) {
+  await attempt("MoveNet Lightning", timeTensorflow);
+  for (const rate of RATES) {
+    if (!(await attempt(`Camera asked for ${rate}`, () => openCamera(rate)))) continue;
     await attempt("Camera alone", () => countPictures(() => {}));
     await attempt("Camera with motion check", () => countPictures(lookForMotion()));
-    await attempt("Camera and RTMPose small together", runTogether);
     video.srcObject.getTracks().forEach((track) => track.stop());
   }
   at("now").textContent = "Finished. Copy the results and paste them in the chat.";

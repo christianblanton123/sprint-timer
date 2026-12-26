@@ -1,26 +1,27 @@
+export function crossingOf(sightings, line) {
+  const beyond = ({ place }) => place >= line;
+  const after = sightings.findLastIndex((now, i) => i > 0 && beyond(now) !== beyond(sightings[i - 1]));
+  if (after < 0 || beyond(sightings[0]) === beyond(sightings.at(-1))) return null;
+  const [before, now] = [sightings[after - 1], sightings[after]];
+  const share = (line - before.place) / (now.place - before.place);
+  const seconds = before.seconds + share * (now.seconds - before.seconds);
+  return { seconds, forward: beyond(now), closest: share < 0.5 ? before : now };
+}
+
 export function createPass(lines) {
-  const last = [null, null];
   let entry = null;
 
-  function follow(line, seconds, place) {
-    const before = last[line];
-    const now = place === null ? null : { seconds, place };
-    last[line] = now;
-    if (!before || !now) return null;
-    const [from, to] = [before.place - lines[line], now.place - lines[line]];
-    if (from < 0 === to < 0) return null;
-    const crossed = before.seconds + (from / (from - to)) * (seconds - before.seconds);
-    const inward = to > 0 === lines[1 - line] > lines[line];
+  function cross(line, { seconds, forward }) {
+    const inward = forward === lines[1 - line] > lines[line];
     const started = entry;
-    entry = inward ? { line, seconds: crossed } : null;
+    entry = inward ? { line, seconds } : null;
     const finished = !inward && started && started.line !== line;
-    return { line, inward, seconds: crossed, time: finished ? crossed - started.seconds : null };
+    return { inward, time: finished ? seconds - started.seconds : null };
   }
 
   function reset() {
-    last.fill(null);
     entry = null;
   }
 
-  return { follow, reset };
+  return { cross, reset };
 }

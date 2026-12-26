@@ -1,24 +1,30 @@
-:root { color-scheme: dark; background: #2b2b2b; color: #fff; font: 16px/1.3 system-ui, sans-serif; }
+:root { color-scheme: dark; background: #101010; color: #fff; font: 16px/1.3 system-ui, sans-serif; }
 * { box-sizing: border-box; margin: 0; }
-body { height: 100dvh; display: grid; place-items: center; overflow: hidden; }
-#phone { position: relative; width: 100vw; height: 100dvh; display: flex; background: #101010; overflow: hidden; user-select: none; }
-#picture { position: relative; height: 100%; aspect-ratio: 16 / 9; flex: none; touch-action: none; cursor: ew-resize; overflow: hidden; }
+body { height: 100dvh; overflow: hidden; }
+button { font: inherit; font-weight: 700; padding: 12px; border: 0; border-radius: 12px; background: #fff; color: #101010; cursor: pointer; }
+#welcome { height: 100%; display: grid; place-content: center; place-items: center; gap: 20px; padding: 24px; text-align: center; }
+#start { font-size: 24px; padding: 20px 32px; }
+#phone { height: 100%; display: flex; user-select: none; }
+#picture { position: relative; flex: none; height: 100%; touch-action: none; cursor: ew-resize; overflow: hidden; }
 video { width: 100%; height: 100%; display: block; }
-.line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffd23f; pointer-events: none; }
-.line span { position: absolute; bottom: 12px; left: 50%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; border: 3px solid currentColor; color: #ffd23f; background: #0006; }
-.line.crossed { background: #4dff88; }
-.line.crossed span { color: #4dff88; }
+.line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; color: #ffd23f; background: currentColor; pointer-events: none; }
+.line.crossed { color: #4dff88; }
+.line span { position: absolute; bottom: 12px; left: 50%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; border: 3px solid currentColor; background: #0006; }
+.line b { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 6px; background: #000a; }
 aside { container-type: inline-size; flex: 1; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
 #status { font-size: 15px; }
-#time { font-size: 35cqw; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+#time { font-size: min(35cqw, 72px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
 #time:empty, #time:empty + #crossings { display: none; }
 #crossings { display: flex; gap: 6px; }
-#crossings canvas { width: calc(50% - 3px); border-radius: 6px; }
-#closeup { width: 100%; border-radius: 8px; }
+#crossings canvas { width: calc(50% - 3px); max-width: 180px; border-radius: 6px; }
+#closeup { width: 100%; max-width: 240px; border-radius: 8px; }
 .dragging #time, .dragging #crossings, .dragging #times { display: none; }
-#speed { margin-top: auto; font-size: 13px; color: #bbb; }
-ol { padding-left: 28px; min-height: 0; font-variant-numeric: tabular-nums; overflow: hidden; }
-#welcome { position: absolute; inset: 0; display: grid; place-content: center; place-items: center; gap: 24px; padding: 24px; text-align: center; background: #101010; }
-#start { font: inherit; font-size: 32px; font-weight: 700; padding: 24px 64px; border: 0; border-radius: 16px; background: #fff; color: #101010; cursor: pointer; }
+ol { flex: 1; min-height: 0; padding-left: 28px; font-variant-numeric: tabular-nums; overflow: hidden; }
+#turn { font-size: 14px; }
+#speed { font-size: 12px; color: #bbb; }
 :focus-visible { outline: 3px solid #ffd23f; outline-offset: 3px; }
 [hidden] { display: none !important; }
+@media (orientation: portrait) {
+  #phone { flex-direction: column; }
+  #picture { height: auto; max-height: 62dvh; align-self: center; max-width: 100%; }
+}

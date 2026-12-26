@@ -1,28 +1,10 @@
-import * as ort from "./vendor/onnxruntime/ort.webgpu.min.mjs";
-
-const WIDTH = 192;
-const HEIGHT = 256;
-const MEAN = [123.675, 116.28, 103.53];
-const SPREAD = [58.395, 57.12, 57.375];
-const PADDING = 1.25;
-const SURE = 0.3;
+const SIZE = 192;
+const JOINTS = 17;
 const SHOULDERS = [5, 6];
+const PADDING = 1.25;
+const SEEN = 0.3;
 
-ort.env.wasm.wasmPaths = new URL("./vendor/onnxruntime/", import.meta.url).href;
-ort.env.wasm.numThreads = 1;
-ort.env.logLevel = "error";
-
-function cropAround({ left, right, top, bottom }) {
-  const height = PADDING * Math.max(bottom - top, ((right - left) * HEIGHT) / WIDTH);
-  const width = (height * WIDTH) / HEIGHT;
-  return { left: (left + right - width) / 2, top: (top + bottom - height) / 2, width, height };
-}
-
-function peak(scores, joint, length) {
-  const row = scores.subarray(joint * length, (joint + 1) * length);
-  const sure = row.reduce((most, score) => Math.max(most, score), -Infinity);
-  return { sure, place: row.indexOf(sure) / length };
-}
+const average = (numbers) => numbers.reduce((sum, number) => sum + number, 0) / numbers.length;
 
 function boxOf(joints) {
   const across = joints.map(({ x }) => x);
@@ -33,32 +15,31 @@ function boxOf(joints) {
 }
 
 export async function createBody() {
-  const model = new URL("./vendor/rtmpose/rtmpose-s.onnx", import.meta.url).href;
-  const session = await ort.InferenceSession.create(model, { executionProviders: ["webgpu", "wasm"] });
-  const canvas = new OffscreenCanvas(WIDTH, HEIGHT);
+  await tf.setBackend("webgl");
+  const model = await tf.loadGraphModel(new URL("./vendor/movenet/model.json", import.meta.url).href);
+  const canvas = new OffscreenCanvas(SIZE, SIZE);
   const pen = canvas.getContext("2d", { willReadFrequently: true });
 
   async function find(picture, box) {
-    const crop = cropAround(box);
-    pen.fillStyle = "#777";
-    pen.fillRect(0, 0, WIDTH, HEIGHT);
+    const side = PADDING * Math.max(box.right - box.left, box.bottom - box.top);
+    const [left, top] = [(box.left + box.right - side) / 2, (box.top + box.bottom - side) / 2];
+    pen.fillStyle = "#000";
+    pen.fillRect(0, 0, SIZE, SIZE);
     pen.imageSmoothingQuality = "high";
-    pen.drawImage(picture, crop.left, crop.top, crop.width, crop.height, 0, 0, WIDTH, HEIGHT);
-    const { data } = pen.getImageData(0, 0, WIDTH, HEIGHT);
-    const size = WIDTH * HEIGHT;
-    const input = new Float32Array(3 * size);
-    for (let i = 0; i < size; i++) for (let c = 0; c < 3; c++) input[c * size + i] = (data[4 * i + c] - MEAN[c]) / SPREAD[c];
-    const { simcc_x, simcc_y } = await session.run({ input: new ort.Tensor("float32", input, [1, 3, HEIGHT, WIDTH]) });
-    const joints = Array.from({ length: simcc_x.dims[1] }, (_, joint) => {
-      const x = peak(simcc_x.data, joint, simcc_x.dims[2]);
-      const y = peak(simcc_y.data, joint, simcc_y.dims[2]);
-      return { sure: Math.min(x.sure, y.sure), x: crop.left + x.place * crop.width, y: crop.top + y.place * crop.height };
+    pen.drawImage(picture, left, top, side, side, 0, 0, SIZE, SIZE);
+    const answer = tf.tidy(() => model.execute(tf.browser.fromPixels(canvas).expandDims(0).toInt()));
+    const numbers = await answer.data();
+    answer.dispose();
+    const joints = Array.from({ length: JOINTS }, (_, joint) => {
+      const [y, x, sure] = numbers.subarray(3 * joint, 3 * joint + 3);
+      return { x: left + x * side, y: top + y * side, sure };
     });
-    const [left, right] = SHOULDERS.map((joint) => joints[joint]);
-    if ((left.sure + right.sure) / 2 < SURE) return null;
-    return { place: (left.x + right.x) / 2, box: boxOf(joints.filter(({ sure }) => sure >= SURE)) };
+    const shoulders = SHOULDERS.map((joint) => joints[joint]);
+    const sure = average(joints.map((joint) => joint.sure));
+    if (average(shoulders.map((joint) => joint.sure)) < SEEN) return null;
+    return { sure, place: average(shoulders.map(({ x }) => x)), box: boxOf(joints.filter((joint) => joint.sure >= SEEN)) };
   }
 
-  await find(canvas, { left: 0, right: WIDTH, top: 0, bottom: HEIGHT });
+  await find(canvas, { left: 0, right: SIZE, top: 0, bottom: SIZE });
   return { find };
 }
