@@ -1,0 +1,24 @@
+:root { color-scheme: dark; background: #2b2b2b; color: #fff; font: 16px/1.3 system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+body { height: 100dvh; display: grid; place-items: center; overflow: hidden; }
+#phone { position: relative; width: 100vw; height: 100dvh; display: flex; background: #101010; overflow: hidden; user-select: none; }
+#picture { position: relative; height: 100%; aspect-ratio: 16 / 9; flex: none; touch-action: none; cursor: ew-resize; overflow: hidden; }
+video { width: 100%; height: 100%; display: block; }
+.line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffd23f; pointer-events: none; }
+.line span { position: absolute; bottom: 12px; left: 50%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; border: 3px solid currentColor; color: #ffd23f; background: #0006; }
+.line.crossed { background: #4dff88; }
+.line.crossed span { color: #4dff88; }
+aside { container-type: inline-size; flex: 1; min-width: 0; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+#status { font-size: 15px; }
+#time { font-size: 35cqw; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+#time:empty, #time:empty + #crossings { display: none; }
+#crossings { display: flex; gap: 6px; }
+#crossings canvas { width: calc(50% - 3px); border-radius: 6px; }
+#closeup { width: 100%; border-radius: 8px; }
+.dragging #time, .dragging #crossings, .dragging #times { display: none; }
+#speed { margin-top: auto; font-size: 13px; color: #bbb; }
+ol { padding-left: 28px; min-height: 0; font-variant-numeric: tabular-nums; overflow: hidden; }
+#welcome { position: absolute; inset: 0; display: grid; place-content: center; place-items: center; gap: 24px; padding: 24px; text-align: center; background: #101010; }
+#start { font: inherit; font-size: 32px; font-weight: 700; padding: 24px 64px; border: 0; border-radius: 16px; background: #fff; color: #101010; cursor: pointer; }
+:focus-visible { outline: 3px solid #ffd23f; outline-offset: 3px; }
+[hidden] { display: none !important; }

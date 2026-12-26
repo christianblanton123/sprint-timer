@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sprint timer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="phone">
+  <div id="picture">
+    <video id="video" muted playsinline></video>
+    <div class="line" data-line="0"><span></span></div>
+    <div class="line" data-line="1"><span></span></div>
+  </div>
+  <aside>
+    <p id="status" role="status">Ready. Nobody at the lines</p>
+    <output id="time"></output>
+    <div id="crossings"><canvas width="240" height="300"></canvas><canvas width="240" height="300"></canvas></div>
+    <canvas id="closeup" width="480" height="480" hidden></canvas>
+    <ol id="times" reversed></ol>
+    <p id="speed"></p>
+  </aside>
+  <div id="welcome">
+    <p id="help">Stand the phone sideways and level. Drag the two lines where you want them, then go past both.</p>
+    <button id="start">Start</button>
+  </div>
+</main>
+</body>
+</html>
