@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone check</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root { color-scheme: dark; background: #101010; color: #fff; font: 18px/1.4 system-ui, sans-serif; }
+body { margin: 0; padding: 16px; }
+button { font: inherit; font-size: 24px; font-weight: 700; padding: 16px 32px; border: 0; border-radius: 12px; background: #fff; color: #101010; }
+pre { white-space: pre-wrap; font: inherit; }
+video { position: fixed; right: 0; bottom: 0; width: 96px; }
+[hidden] { display: none; }
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script type="module" src="check.js"></script>
+</head>
+<body>
+<button id="run">Run the check</button>
+<button id="copy" hidden>Copy the results</button>
+<pre id="results">Takes about a minute on Wi-Fi. Allow the camera when it asks.</pre>
+<video id="video" muted playsinline></video>
+</body>
+</html>
